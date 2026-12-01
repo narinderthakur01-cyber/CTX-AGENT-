@@ -6,7 +6,7 @@ interface ThermalBackgroundProps {
 }
 
 export const ThermalBackground: React.FC<ThermalBackgroundProps> = ({ intensity = "rich" }) => {
-  const { reduceMotion } = useApp();
+  const { theme, reduceMotion } = useApp();
   const [hidden, setHidden] = useState(false);
   const pointerRef = useRef<HTMLDivElement>(null);
 
@@ -22,13 +22,26 @@ export const ThermalBackground: React.FC<ThermalBackgroundProps> = ({ intensity 
       if (!pointerRef.current) return;
       const x = (e.clientX / window.innerWidth) * 100;
       const y = (e.clientY / window.innerHeight) * 100;
-      pointerRef.current.style.background = `radial-gradient(600px circle at ${x}% ${y}%, rgba(232,106,51,0.12), transparent 65%)`;
+      const glow =
+        theme === "dark"
+          ? "rgba(232,106,51,0.14)"
+          : "rgba(200,83,40,0.10)";
+      pointerRef.current.style.background = `radial-gradient(640px circle at ${x}% ${y}%, ${glow}, transparent 68%)`;
     };
     window.addEventListener("mousemove", handleMove, { passive: true });
     return () => window.removeEventListener("mousemove", handleMove);
-  }, [reduceMotion, intensity]);
+  }, [reduceMotion, intensity, theme]);
 
-  const opacityClass = intensity === "rich" ? "opacity-100" : "opacity-35";
+  const isDark = theme === "dark";
+  const opacityClass = intensity === "rich" ? "opacity-100" : "opacity-30";
+
+  const primaryGradient = isDark
+    ? "radial-gradient(circle, rgba(232,106,51,0.20) 0%, rgba(200,90,40,0.07) 45%, transparent 72%)"
+    : "radial-gradient(circle, rgba(200,83,40,0.15) 0%, rgba(217,119,36,0.06) 45%, transparent 72%)";
+
+  const secondaryGradient = isDark
+    ? "radial-gradient(circle, rgba(132,108,150,0.16) 0%, rgba(217,119,36,0.06) 48%, transparent 72%)"
+    : "radial-gradient(circle, rgba(244,180,130,0.22) 0%, rgba(217,119,36,0.08) 48%, transparent 72%)";
 
   return (
     <div
@@ -37,30 +50,20 @@ export const ThermalBackground: React.FC<ThermalBackgroundProps> = ({ intensity 
         hidden ? "paused-animations" : ""
       }`}
     >
-      {/* Primary Ember Thermal Field */}
       <div
-        className="thermal-blob-a absolute -top-1/4 -left-1/4 h-[75vw] w-[75vw] rounded-full blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(232,106,51,0.18) 0%, rgba(200,90,40,0.06) 45%, transparent 72%)",
-        }}
+        className="thermal-blob-a absolute -top-1/4 -left-1/4 h-[75vw] w-[75vw] rounded-full blur-3xl transition-all duration-700"
+        style={{ background: primaryGradient }}
       />
-      {/* Secondary Plum / Warm Amber Field */}
       <div
-        className="thermal-blob-b absolute -bottom-1/4 -right-1/4 h-[70vw] w-[70vw] rounded-full blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(132,108,150,0.16) 0%, rgba(217,119,36,0.07) 45%, transparent 72%)",
-        }}
+        className="thermal-blob-b absolute -bottom-1/4 -right-1/4 h-[70vw] w-[70vw] rounded-full blur-3xl transition-all duration-700"
+        style={{ background: secondaryGradient }}
       />
-      {/* Gentle desktop pointer glow */}
       {intensity === "rich" && !reduceMotion && (
         <div ref={pointerRef} className="absolute inset-0 transition-opacity duration-300" />
       )}
-      {/* Subtle organic grain overlay */}
-      <svg className="absolute inset-0 h-full w-full opacity-[0.035] dark:opacity-[0.05]">
+      <svg className="absolute inset-0 h-full w-full opacity-[0.03] dark:opacity-[0.045]">
         <filter id="ctx-grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" stitchTiles="stitch" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch" />
         </filter>
         <rect width="100%" height="100%" filter="url(#ctx-grain)" />
       </svg>

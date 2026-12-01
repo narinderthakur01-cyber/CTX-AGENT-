@@ -1,4 +1,6 @@
 import React from "react";
+import { motion } from "motion/react";
+import { useApp } from "../context/AppContext";
 import type { OrbState } from "../types/api";
 
 interface LivingOrbProps {
@@ -21,13 +23,8 @@ export const LivingOrb: React.FC<LivingOrbProps> = ({
   size = "md",
   showLabel = false,
 }) => {
+  const { reduceMotion } = useApp();
   const dims = size === "lg" ? "h-24 w-24" : size === "md" ? "h-12 w-12" : "h-7 w-7";
-  const animClass =
-    state === "processing"
-      ? "orb-processing"
-      : state === "typing"
-        ? "scale-105 transition-transform duration-300"
-        : "orb-idle";
 
   const coreColors =
     state === "error"
@@ -38,20 +35,36 @@ export const LivingOrb: React.FC<LivingOrbProps> = ({
           ? ["#f97316", "#846c96"]
           : ["#e86a33", "#c85a28"];
 
+  const animateProps = reduceMotion
+    ? {}
+    : state === "processing"
+      ? { scale: [0.96, 1.09, 0.96], rotate: [0, 180, 360] }
+      : state === "typing"
+        ? { scale: 1.07 }
+        : { scale: [1, 1.04, 1] };
+
+  const transitionProps = reduceMotion
+    ? { duration: 0 }
+    : state === "processing"
+      ? { duration: 2.2, repeat: Infinity, ease: "easeInOut" as const }
+      : state === "typing"
+        ? { duration: 0.25 }
+        : { duration: 4.8, repeat: Infinity, ease: "easeInOut" as const };
+
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <div className={`relative flex items-center justify-center ${dims}`}>
-        {/* Outer soft thermal halo */}
         <div
-          className={`absolute inset-0 rounded-full blur-md opacity-50 transition-colors duration-500 ${animClass}`}
+          className="absolute inset-0 rounded-full blur-md opacity-45 transition-colors duration-500"
           style={{
             background: `radial-gradient(circle, ${coreColors[0]} 0%, ${coreColors[1]} 60%, transparent 100%)`,
           }}
         />
-        {/* Abstract intelligence orb */}
-        <svg
+        <motion.svg
           viewBox="0 0 100 100"
-          className={`relative h-full w-full ${animClass}`}
+          animate={animateProps}
+          transition={transitionProps}
+          className="relative h-full w-full"
           aria-label={`ContextAI status: ${STATE_LABELS[state]}`}
         >
           <defs>
@@ -85,10 +98,10 @@ export const LivingOrb: React.FC<LivingOrbProps> = ({
             strokeWidth="1.2"
             transform="rotate(32 50 50)"
           />
-        </svg>
+        </motion.svg>
       </div>
       {showLabel && (
-        <span className="text-xs font-medium tracking-wide text-muted">
+        <span className="text-xs font-medium tracking-wide text-muted" role="status">
           {STATE_LABELS[state]}
         </span>
       )}
