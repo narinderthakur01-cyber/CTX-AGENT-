@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/livingorb.tsx","./src/components/markdownview.tsx","./src/components/thermalbackground.tsx","./src/context/appcontext.tsx","./src/lib/api.ts","./src/pages/authpages.tsx","./src/pages/landingpage.tsx","./src/pages/workspacepage.tsx","./src/test/app.test.tsx","./src/test/setup.ts","./src/types/api.ts"],"version":"5.6.3"}

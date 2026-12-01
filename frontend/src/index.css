@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light Theme — Warm Ivory & Terracotta */
+  --bg-canvas: 250 247 242;
+  --bg-surface: 242 236 227;
+  --bg-elevated: 255 253 250;
+  --text-ink: 31 28 24;
+  --text-muted: 107 100 92;
+  --border-line: 221 213 201;
+  --accent-ember: 200 83 40;
+  --accent-copper: 217 119 36;
+  --accent-plum: 109 89 122;
+}
+
+html.dark {
+  /* Dark Theme — Deep Charcoal & Ember */
+  --bg-canvas: 13 12 11;
+  --bg-surface: 20 18 16;
+  --bg-elevated: 28 25 22;
+  --text-ink: 245 240 235;
+  --text-muted: 163 155 147;
+  --border-line: 46 41 36;
+  --accent-ember: 232 106 51;
+  --accent-copper: 200 90 40;
+  --accent-plum: 132 108 150;
+}
+
+body {
+  background-color: rgb(var(--bg-canvas));
+  color: rgb(var(--text-ink));
+  font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* Signature Thermal Gradient Animations */
+@keyframes thermalDriftA {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.06);
+  }
+}
+
+@keyframes thermalDriftB {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-4%, 4%, 0) scale(0.97);
+  }
+}
+
+@keyframes orbBreathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes orbPulseFast {
+  0%, 100% {
+    transform: scale(0.97) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(180deg);
+  }
+}
+
+.thermal-blob-a {
+  animation: thermalDriftA 22s ease-in-out infinite;
+}
+
+.thermal-blob-b {
+  animation: thermalDriftB 28s ease-in-out infinite;
+}
+
+.orb-idle {
+  animation: orbBreathe 5.5s ease-in-out infinite;
+}
+
+.orb-processing {
+  animation: orbPulseFast 2.4s ease-in-out infinite;
+}
+
+.paused-animations *,
+.reduce-motion .thermal-blob-a,
+.reduce-motion .thermal-blob-b,
+.reduce-motion .orb-idle,
+.reduce-motion .orb-processing {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thermal-blob-a,
+  .thermal-blob-b,
+  .orb-idle,
+  .orb-processing {
+    animation: none !important;
+  }
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(163, 155, 147, 0.3);
+  border-radius: 9999px;
+}
