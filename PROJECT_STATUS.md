@@ -11,9 +11,9 @@
 | Phase 1 | Backend Foundation | Done (`3f74e82`) | Alembic `54d57b6f1ea2` applied; `tests/test_health.py` (3/3 passed) |
 | Phase 2 | Authentication & Guest Sessions | Done (`a5d5911`) | `tests/test_auth.py` (2/2 passed: JWT, Argon2, refresh rotation, replay, guest) |
 | Phase 3 | Knowledge Management & Ingestion | Done (`e857e2b`) | `tests/test_knowledge.py` (2/2 passed: workspaces, text/TXT/PDF/DOCX, SSRF, isolation) |
-| Phase 4 | Hybrid RAG & Embeddings | Done (current) | Alembic `a945b939e1db` applied; `tests/test_retrieval.py` + `tests/test_knowledge.py` (4/4 passed; `intfloat/multilingual-e5-small`, 384 dims) |
-| Phase 5 | Single LangGraph Agent & Tools | Pending | — |
-| Phase 6 | Conversations & Smart Actions | Pending | — |
+| Phase 4 | Hybrid RAG & Embeddings | Done (`113b9fe`) | Alembic `a945b939e1db` applied; `tests/test_retrieval.py` + `tests/test_knowledge.py` (4/4 passed) |
+| Phase 5 | Single LangGraph Agent & Tools | Done (current) | `tests/test_agent.py` (3/3 passed: deterministic tools, real Ollama `qwen3:1.7b` QA/Hinglish/calc/conflict/OOC/injection/isolation, mocked malformed/retry) |
+| Phase 6 | Conversations & Smart Actions | In Progress | — |
 | Phase 7 | React TypeScript Frontend | Pending | — |
 | Phase 8 | Testing, Security & AI Eval | Pending | — |
 | Phase 9 | Deployment Prep & Docs | Pending | — |
