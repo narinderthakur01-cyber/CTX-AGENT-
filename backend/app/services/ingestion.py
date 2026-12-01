@@ -6,6 +6,7 @@ from app.api.deps import Actor
 from app.core.config import get_settings
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError
 from app.db.models import Document, DocumentChunk, IngestionJob, Workspace
+from app.providers.embeddings import get_embedding_provider
 from app.services.chunking import chunk_sections, estimate_tokens
 from app.services.extractors import (
     ExtractionResult,
@@ -155,7 +156,21 @@ def _index_document_chunks(
     pieces = chunk_sections(extraction.sections)
     owner = {"user_id": doc.user_id, "guest_session_id": doc.guest_session_id}
 
-    for piece in pieces:
+    try:
+        provider = get_embedding_provider()
+        vectors, embed_ms = provider.embed_passages([p.content for p in pieces])
+    except Exception as exc:
+        doc.status = "failed"
+        doc.error_message = str(exc)
+        job.status = "failed"
+        job.error_message = str(exc)
+        job.completed_at = datetime.now(timezone.utc)
+        db.add(doc)
+        db.add(job)
+        db.commit()
+        raise
+
+    for piece, vec in zip(pieces, vectors):
         db.add(
             DocumentChunk(
                 document_id=doc.id,
@@ -163,7 +178,7 @@ def _index_document_chunks(
                 **owner,
                 chunk_index=piece.chunk_index,
                 content=piece.content,
-                embedding=None,
+                embedding=vec,
                 page_number=piece.page_number,
                 section_title=piece.section_title,
                 paragraph_index=piece.paragraph_index,
@@ -174,8 +189,11 @@ def _index_document_chunks(
         )
 
     doc.chunk_count = len(pieces)
+    doc.embedding_model = provider.model_name
     doc.status = "completed"
+    doc.error_message = None
     job.total_chunks = len(pieces)
     job.processed_chunks = len(pieces)
+    job.embedding_ms = embed_ms
     job.status = "completed"
     job.completed_at = datetime.now(timezone.utc)

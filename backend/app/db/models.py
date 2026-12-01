@@ -138,6 +138,7 @@ class Document(Base):
     char_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     token_estimate: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    embedding_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     status: Mapped[str] = mapped_column(
         String(32), default="pending", nullable=False, index=True
     )  # pending, processing, completed, failed

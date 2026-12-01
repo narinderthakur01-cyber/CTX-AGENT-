@@ -52,6 +52,7 @@ class DocumentResponse(BaseModel):
     char_count: int
     token_estimate: int
     chunk_count: int
+    embedding_model: str | None = None
     status: str
     error_message: str | None
     metadata_json: dict
