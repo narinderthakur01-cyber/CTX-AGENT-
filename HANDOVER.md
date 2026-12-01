@@ -1,10 +1,10 @@
 # HANDOVER.md — ContextAI Interruption Recovery
 
-## Current State (End of Phase 5)
-- **Single LangGraph Agent**: `backend/app/agent/state.py`, `tools.py`, `graph.py` implement a bounded single-agent workflow with deterministic AST math, date, unit, comparison, extraction, and citation validation tools.
-- **Verified**: `tests/test_agent.py` passed 3/3 (including real Ollama `qwen3:1.7b` + Neon PostgreSQL). Added deterministic `OUT_OF_CONTEXT` answer guard in `validate_and_retry`.
+## Current State (End of Phase 6)
+- **Complete Backend API**: `/api/v1/health/*`, `/api/v1/auth/*`, `/api/v1/guest/*`, `/api/v1/workspaces/*`, `/api/v1/documents/*`, `/api/v1/conversations/*`, `/api/v1/ai/*`, and `/api/v1/feedback`.
+- **Verified**: All Phases 1–6 backend tests pass against real Neon PostgreSQL 18 (`sslmode=verify-full` + Google DoH fallback), `intfloat/multilingual-e5-small` (384 dims), and Ollama `qwen3:1.7b` (`think=False`).
 
-## Next Immediate Action (Phase 6)
-1. Implement `backend/app/schemas/chat.py`, `backend/app/api/v1/conversations.py`, `backend/app/api/v1/ai.py`, `backend/app/api/v1/feedback.py`, and register in `router.py`.
-2. Support conversation CRUD, source selection/switching, follow-ups, smart actions, regeneration, export, and feedback with guest/user ownership isolation.
-3. Run `tests/test_conversations.py`, update `PROJECT_STATUS.md` & `HANDOVER.md`, commit and push to `develop`.
+## Next Immediate Action (Phase 7 — Frontend)
+1. Scaffold React + TypeScript + Vite + Tailwind CSS app in `frontend/` (React Router, TanStack Query, Lucide icons, sanitized Markdown rendering).
+2. Implement Landing page, Auth pages (Login/Register/Forgot/Reset), 3-region AI Workspace (Left sidebar, Central chat with citations/calculations/quick actions, Right knowledge panel), Workspace & Document Library, Settings/Theme toggle, and Export.
+3. Verify frontend production build (`npm run build`) and component tests, commit, and push to `develop`.
