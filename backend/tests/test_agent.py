@@ -178,6 +178,7 @@ async def test_mocked_malformed_model_and_bounded_retry(monkeypatch):
     with SessionLocal() as db:
         actor = Actor(user=db.get(User, user_id))
         res = await run_context_agent(db, actor, "What color is the sky?", ws_id, [d_id])
-        assert res["cited_labels"] == ["S1"]
+        assert res["status"] == "INSUFFICIENT_EVIDENCE"
+        assert res["cited_labels"] == []
         assert "[S99]" not in res["answer"]
         assert res["retry_count"] <= 1

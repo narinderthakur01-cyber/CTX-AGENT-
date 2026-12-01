@@ -34,7 +34,12 @@ class LocalSentenceTransformerProvider:
                     from sentence_transformers import SentenceTransformer
 
                     logger.info("Loading local embedding model '%s' on CPU...", self.model_name)
-                    self._model = SentenceTransformer(self.model_name, device="cpu")
+                    try:
+                        self._model = SentenceTransformer(
+                            self.model_name, device="cpu", local_files_only=True
+                        )
+                    except Exception:
+                        self._model = SentenceTransformer(self.model_name, device="cpu")
         return self._model
 
     def _format_passage(self, text: str) -> str:
