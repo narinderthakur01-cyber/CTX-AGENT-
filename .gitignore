@@ -1,10 +1,28 @@
 # Environment & secrets
 .env
 .env.*
+!.env.example
 
 # Virtual environment
 contenv/
+.venv/
+venv/
 
-# Python cache
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Python cache & tests
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Uploads, logs & temporary artifacts
+uploads/
+backend/uploads/
+*.log
+playwright-report/
+test-results/
