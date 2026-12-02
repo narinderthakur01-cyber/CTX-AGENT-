@@ -51,27 +51,41 @@ def resolve_via_google_doh(
     raise RuntimeError(f"Google DoH resolution failed for {hostname}: {last_err}")
 
 
+def _pick_reachable_ipv4(ips: list[str], port: int = 5432, probe_timeout: float = 4.0) -> str:
+    """Return the first IPv4 address that accepts a TCP connection within probe_timeout."""
+    for ip in ips:
+        try:
+            with socket.create_connection((ip, port), timeout=probe_timeout):
+                return ip
+        except OSError as exc:
+            logger.warning("Neon IPv4 probe failed for %s:%d (%s); trying next.", ip, port, exc)
+    return ips[0]
+
+
 def resolve_host_with_fallback(
     hostname: str,
     port: int = 5432,
     doh_timeout: float = 5.0,
 ) -> str | None:
     """
-    Attempt system DNS first. Only fall back to Google DoH when system DNS fails.
-    Returns a resolved IPv4 hostaddr if fallback was needed, or None if system DNS works.
+    Attempt system IPv4 DNS first; fall back to Google DoH (A record) if system DNS fails.
+    Probes resolved IPv4 addresses to avoid unreachable IPs or IPv6 stalls,
+    while preserving the original hostname for TLS verify-full verification.
     """
     try:
-        socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
-        return None
+        infos = socket.getaddrinfo(hostname, port, family=socket.AF_INET, type=socket.SOCK_STREAM)
+        ips = list(dict.fromkeys(info[4][0] for info in infos if info[4]))
+        if ips:
+            return _pick_reachable_ipv4(ips, port=port)
     except socket.gaierror as exc:
         logger.warning(
             "System DNS resolution failed for %s (%s); falling back to Google DoH.",
             hostname,
             exc,
         )
-        ips = resolve_via_google_doh(hostname, timeout=doh_timeout)
-        logger.info("Google DoH resolved %s to %d address(es).", hostname, len(ips))
-        return ips[0]
+    ips = resolve_via_google_doh(hostname, timeout=doh_timeout)
+    logger.info("Google DoH resolved %s to %d IPv4 address(es).", hostname, len(ips))
+    return _pick_reachable_ipv4(ips, port=port)
 
 
 def normalize_pg_url(raw_url: str) -> URL:

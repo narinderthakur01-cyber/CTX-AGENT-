@@ -182,6 +182,36 @@ def _build_coverage_context(
     return PreparedContext("retrieval", "\n\n---\n\n".join(blocks), evidence, running_tokens, {})
 
 
+def _match_conversational_reply(question: str) -> str | None:
+    """
+    Deterministic fast-path for simple greetings and pleasantries (0 LLM / 0 embedding calls).
+    Does NOT match substantive questions that merely start with a greeting.
+    """
+    cleaned = re.sub(r"[!?.,:;\"']+", "", question).strip().lower()
+    words = cleaned.split()
+    if not words or len(words) > 5:
+        return None
+
+    greetings = {
+        "hi", "hello", "hey", "hlo", "helo", "namaste", "namaskar",
+        "sat sri akal", "satsriakal", "good morning", "good afternoon", "good evening",
+    }
+    how_are_you = {
+        "how are you", "how r u", "kaise ho", "kya haal hai", "kiven ho", "ki haal hai",
+    }
+    thanks = {
+        "thanks", "thank you", "thx", "ty", "shukriya", "dhanyavaad", "dhanwad",
+    }
+
+    if cleaned in greetings:
+        return "Hello! How can I help you explore your information?"
+    if cleaned in how_are_you:
+        return "I'm ready to help! Upload a document or paste some information to get started."
+    if cleaned in thanks:
+        return "You're welcome!"
+    return None
+
+
 async def run_context_agent(
     db: Session,
     actor: Actor,
@@ -193,6 +223,25 @@ async def run_context_agent(
 ) -> AgentState:
     """Execute the single bounded LangGraph agent workflow with evidence-first grounding."""
     t_start = time.perf_counter()
+
+    if action_mode == "auto":
+        conv_reply = _match_conversational_reply(question)
+        if conv_reply is not None:
+            return {
+                "question": question,
+                "normalized_question": question.strip(),
+                "intent": "greeting",
+                "routing_mode": "none",
+                "answer": conv_reply,
+                "status": "ANSWERED",
+                "cited_labels": [],
+                "suggested_followups": [],
+                "calculations": [],
+                "tool_results": [],
+                "retry_count": 0,
+                "metrics": {"llm_calls": 0, "total_ms": round((time.perf_counter() - t_start) * 1000.0, 2)},
+            }
+
     llm = get_llm_provider()
 
     def normalize_and_classify(state: AgentState) -> AgentState:
@@ -444,7 +493,7 @@ async def run_context_agent(
     async def generate_answer(state: AgentState) -> AgentState:
         if state.get("routing_mode") == "empty" or not state.get("evidence"):
             return {
-                "answer": "No completed knowledge sources are selected in this workspace. Please add or select a document first.",
+                "answer": "Please upload a document or paste relevant information to get started.",
                 "status": "INSUFFICIENT_EVIDENCE",
                 "cited_labels": [],
                 "suggested_followups": [],
@@ -456,20 +505,15 @@ async def run_context_agent(
         # Fail-closed early exit when relevance/sufficiency gate already proved no answer exists
         if rel == "unrelated":
             return {
-                "answer": "This question is unrelated to the selected knowledge sources.",
+                "answer": "This question is outside the scope of your provided content.",
                 "status": "OUT_OF_CONTEXT",
                 "cited_labels": [],
                 "suggested_followups": [],
             }
 
         if cov == "none" and not state.get("supported_facts"):
-            missing_note = (
-                f" Specifically, the following is not provided: {'; '.join(state.get('missing_aspects', [])[:2])}."
-                if state.get("missing_aspects")
-                else ""
-            )
             return {
-                "answer": f"The provided information does not contain enough evidence to answer this question.{missing_note}",
+                "answer": "The provided content doesn't contain enough information to answer this question. Please add relevant data.",
                 "status": "INSUFFICIENT_EVIDENCE",
                 "cited_labels": [],
                 "suggested_followups": [],
@@ -615,7 +659,7 @@ async def run_context_agent(
         notes = list(state.get("grounding_notes") or [])
 
         if status == "OUT_OF_CONTEXT":
-            cleaned_answer = "This question is unrelated to the selected knowledge sources."
+            cleaned_answer = "This question is outside the scope of your provided content."
             verified = []
         elif status == "INSUFFICIENT_EVIDENCE":
             if state.get("coverage") in ("partial", "full") and state.get("supported_facts"):

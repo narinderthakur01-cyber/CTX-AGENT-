@@ -60,6 +60,7 @@ class OllamaLLMProvider:
             "messages": messages,
             "stream": False,
             "think": False,
+            "keep_alive": "15m",
             "options": {
                 "temperature": temperature,
                 "num_ctx": self.num_ctx,

@@ -54,6 +54,7 @@ export const LandingPage: React.FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState("supply");
   const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -94,9 +95,16 @@ export const LandingPage: React.FC = () => {
       return;
     }
     setGuestLoading(true);
+    setGuestError(null);
     try {
       await startGuest();
       navigate("/app");
+    } catch (err) {
+      setGuestError(
+        err instanceof Error
+          ? `${err.message}. Please ensure the backend and database are reachable.`
+          : "Unable to start guest session. Please try again."
+      );
     } finally {
       setGuestLoading(false);
     }
@@ -226,6 +234,18 @@ export const LandingPage: React.FC = () => {
                   </>
                 )}
               </div>
+              {guestError && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400 flex items-center justify-between gap-3 max-w-xl">
+                  <span>{guestError}</span>
+                  <button
+                    type="button"
+                    onClick={handleTryGuest}
+                    className="shrink-0 rounded border border-red-400/50 px-2.5 py-1 font-semibold hover:bg-red-500/20"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-5 flex flex-col items-center justify-center">

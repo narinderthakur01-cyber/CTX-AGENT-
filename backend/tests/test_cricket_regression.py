@@ -41,6 +41,14 @@ async def test_observed_cricket_hallucination_regression():
     with SessionLocal() as db:
         actor = Actor(user=db.get(User, user_id))
 
+        # 0. Empty knowledge scope -> immediate deterministic message without calling Ollama
+        r_empty = await run_context_agent(
+            db, actor, "Tell me about cricket.", ws_id, []
+        )
+        assert r_empty["status"] == "INSUFFICIENT_EVIDENCE"
+        assert r_empty["answer"] == "Please upload a document or paste relevant information to get started."
+        assert r_empty["cited_labels"] == []
+
         # 1. Observed hallucination: What are the different types of cricket matches?
         r_types = await run_context_agent(
             db, actor, "What are the different types of cricket matches?", ws_id, [doc_id]

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     database_url: str = Field(..., alias="DATABASE_URL")
     db_pool_size: int = 5
     db_max_overflow: int = 5
-    db_connect_timeout: int = 10
+    db_connect_timeout: int = 20
     doh_timeout_seconds: float = 5.0
 
     # LLM

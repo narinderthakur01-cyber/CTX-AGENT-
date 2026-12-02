@@ -15,7 +15,6 @@ import {
   FolderPlus,
   Globe,
   Home,
-  Link2,
   LogOut,
   Maximize2,
   Menu,
@@ -80,6 +79,8 @@ export const WorkspacePage: React.FC = () => {
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
 
   const [question, setQuestion] = useState(() => sessionStorage.getItem("ctx_draft_q") || "");
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -89,11 +90,10 @@ export const WorkspacePage: React.FC = () => {
   const [renamingConvId, setRenamingConvId] = useState<string | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
 
-  // Right panel add-source tabs
-  const [addTab, setAddTab] = useState<"paste" | "upload" | "url">("paste");
+  // Right panel add-source tabs (Paste & Upload only)
+  const [addTab, setAddTab] = useState<"paste" | "upload">("paste");
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteContent, setPasteContent] = useState("");
-  const [urlInput, setUrlInput] = useState("");
   const [ingesting, setIngesting] = useState(false);
 
   // Modals / inspectors
@@ -282,22 +282,15 @@ export const WorkspacePage: React.FC = () => {
     }
   };
 
-  const handleUrlSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeWorkspaceId || !urlInput.trim()) return;
-    setIngesting(true);
-    setErrorBanner(null);
-    try {
-      await api.addUrl({ workspace_id: activeWorkspaceId, url: urlInput.trim() });
-      setUrlInput("");
-      await qc.invalidateQueries({ queryKey: ["documents", activeWorkspaceId] });
-      pushToast("Web article imported and indexed", "success");
-    } catch (err) {
-      setErrorBanner(err instanceof ApiError ? err.message : "URL import failed.");
-    } finally {
-      setIngesting(false);
-    }
-  };
+  useEffect(() => {
+    if (orbState !== "processing") return;
+    setElapsedSec(0);
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      setElapsedSec((performance.now() - t0) / 1000);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [orbState]);
 
   const handleScopeChange = async (nextMode: "workspace" | "selected" | "single", nextIds = selectedDocIds) => {
     setScopeMode(nextMode);
@@ -323,6 +316,7 @@ export const WorkspacePage: React.FC = () => {
     if (!q || !activeWorkspaceId || orbState === "processing") return;
     setErrorBanner(null);
     if (!promptText) setQuestion("");
+    setPendingQuestion(q);
     setOrbState("processing");
     try {
       const res = await api.ask({
@@ -343,6 +337,8 @@ export const WorkspacePage: React.FC = () => {
     } catch (err) {
       setOrbState("error");
       setErrorBanner(err instanceof ApiError ? err.message : "Unable to process request.");
+    } finally {
+      setPendingQuestion(null);
     }
   };
 
@@ -753,7 +749,7 @@ export const WorkspacePage: React.FC = () => {
           }}
           className="flex-1 overflow-y-auto px-3 py-6 sm:px-6"
         >
-          {messages.length === 0 ? (
+          {messages.length === 0 && !pendingQuestion && orbState !== "processing" ? (
             <div className="mx-auto max-w-xl pt-10 text-center space-y-5">
               <div className="flex justify-center">
                 <LivingOrb size="lg" state={orbState} />
@@ -763,7 +759,7 @@ export const WorkspacePage: React.FC = () => {
                   What would you like to explore?
                 </h2>
                 <p className="mt-1.5 text-xs sm:text-sm text-muted">
-                  Add text, TXT/PDF/DOCX files, or URLs in Sources—then ask naturally in English,
+                  Paste text or upload TXT/PDF/DOCX files in Sources—then ask naturally in English,
                   Hindi, Hinglish, or Punjabi.
                 </p>
               </div>
@@ -915,6 +911,29 @@ export const WorkspacePage: React.FC = () => {
                   )}
                 </motion.div>
               ))}
+
+              {orbState === "processing" && (
+                <div className="space-y-4">
+                  {pendingQuestion && (
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] rounded-2xl bg-ember px-4 py-2.5 text-sm text-white">
+                        <p className="whitespace-pre-wrap">{pendingQuestion}</p>
+                      </div>
+                    </div>
+                  )}
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-3 border-l-2 border-ember/50 pl-4 py-2 text-xs text-muted"
+                  >
+                    <LivingOrb size="sm" state="processing" />
+                    <span className="font-medium text-ink">Preparing your answer...</span>
+                    <span className="font-mono text-[11px] text-muted">
+                      {elapsedSec.toFixed(1)}s
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1016,15 +1035,6 @@ export const WorkspacePage: React.FC = () => {
             >
               <Upload className="h-3.5 w-3.5" /> Upload
             </button>
-            <button
-              type="button"
-              onClick={() => setAddTab("url")}
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium ${
-                addTab === "url" ? "bg-elevated text-ink border border-line" : "text-muted"
-              }`}
-            >
-              <Link2 className="h-3.5 w-3.5" /> URL
-            </button>
           </div>
 
           {addTab === "paste" && (
@@ -1072,26 +1082,6 @@ export const WorkspacePage: React.FC = () => {
                 className="hidden"
               />
             </label>
-          )}
-
-          {addTab === "url" && (
-            <form onSubmit={handleUrlSubmit} className="space-y-2">
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="https://en.wikipedia.org/wiki/..."
-                required
-                className="w-full rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs text-ink"
-              />
-              <button
-                type="submit"
-                disabled={ingesting}
-                className="w-full rounded-lg bg-ember py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-              >
-                {ingesting ? "Fetching & indexing..." : "Import URL"}
-              </button>
-            </form>
           )}
         </div>
 
