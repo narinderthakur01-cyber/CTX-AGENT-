@@ -68,15 +68,13 @@ def resolve_host_with_fallback(
     doh_timeout: float = 5.0,
 ) -> str | None:
     """
-    Attempt system IPv4 DNS first; fall back to Google DoH (A record) if system DNS fails.
-    Probes resolved IPv4 addresses to avoid unreachable IPs or IPv6 stalls,
+    Attempt system DNS first (supporting both IPv6 and IPv4 naturally).
+    Only fall back to Google DoH + reachable IPv4 probing when system DNS fails,
     while preserving the original hostname for TLS verify-full verification.
     """
     try:
-        infos = socket.getaddrinfo(hostname, port, family=socket.AF_INET, type=socket.SOCK_STREAM)
-        ips = list(dict.fromkeys(info[4][0] for info in infos if info[4]))
-        if ips:
-            return _pick_reachable_ipv4(ips, port=port)
+        socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+        return None
     except socket.gaierror as exc:
         logger.warning(
             "System DNS resolution failed for %s (%s); falling back to Google DoH.",
