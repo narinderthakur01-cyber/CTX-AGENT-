@@ -2,6 +2,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
+from app.core.logging import logger
+
 
 class AppError(Exception):
     def __init__(self, message: str, status_code: int = 400, code: str = "bad_request"):
@@ -54,6 +56,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(OperationalError)
     async def db_operational_error_handler(request: Request, exc: OperationalError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", None)
+        logger.error(
+            "Database OperationalError on %s %s (request_id=%s): %s",
+            request.method,
+            request.url.path,
+            request_id,
+            type(exc).__name__,
+            exc_info=True,
+        )
         return JSONResponse(
             status_code=503,
             content={

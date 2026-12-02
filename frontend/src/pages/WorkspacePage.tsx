@@ -174,6 +174,7 @@ export const WorkspacePage: React.FC = () => {
       const exists = workspacesQuery.data.some((w) => w.id === activeWorkspaceId);
       if (!activeWorkspaceId || !exists) {
         setActiveWorkspaceId(workspacesQuery.data[0].id);
+        setActiveConversationId(null);
       }
     }
   }, [workspacesQuery.data, activeWorkspaceId]);
@@ -195,6 +196,12 @@ export const WorkspacePage: React.FC = () => {
     queryFn: () => api.getConversation(activeConversationId!),
     enabled: !!activeConversationId,
   });
+
+  useEffect(() => {
+    if (activeConvQuery.error instanceof ApiError && (activeConvQuery.error.status === 403 || activeConvQuery.error.status === 404)) {
+      setActiveConversationId(null);
+    }
+  }, [activeConvQuery.error]);
 
   useEffect(() => {
     if (activeConvQuery.data) {

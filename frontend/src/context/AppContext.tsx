@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { api, tokenStore } from "../lib/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, ApiError, tokenStore } from "../lib/api";
 import type { GuestSessionResponse, User } from "../types/api";
 
 interface AppContextValue {
@@ -20,6 +21,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const qc = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [guest, setGuest] = useState<GuestSessionResponse | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -60,6 +62,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
   const setReduceMotion = (val: boolean) => setReduceMotionState(val);
 
+  const clearWorkspaceSession = () => {
+    sessionStorage.removeItem("ctx_active_ws");
+    sessionStorage.removeItem("ctx_active_conv");
+    qc.clear();
+  };
+
   const refreshIdentity = async () => {
     setLoadingAuth(true);
     try {
@@ -75,10 +83,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setUser(null);
         setGuest(null);
       }
-    } catch {
-      tokenStore.clearAll();
-      setUser(null);
-      setGuest(null);
+    } catch (err) {
+      // Only clear credentials on 401; preserve valid session on temporary 503/network errors
+      if (err instanceof ApiError && err.status === 401) {
+        tokenStore.clearAll();
+        clearWorkspaceSession();
+        setUser(null);
+        setGuest(null);
+      }
     } finally {
       setLoadingAuth(false);
     }
@@ -89,6 +101,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const setAuthenticatedUser = (u: User) => {
+    clearWorkspaceSession();
     setUser(u);
     setGuest(null);
     if (u.preferred_theme === "light" || u.preferred_theme === "dark") {
@@ -98,6 +111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const startGuest = async () => {
     const g = await api.createGuestSession();
+    clearWorkspaceSession();
     if (g.guest_token) {
       tokenStore.setGuest(g.guest_token);
     }
@@ -114,6 +128,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await api.endGuestSession().catch(() => {});
     }
     tokenStore.clearAll();
+    clearWorkspaceSession();
+    sessionStorage.removeItem("ctx_draft_q");
     setUser(null);
     setGuest(null);
   };
