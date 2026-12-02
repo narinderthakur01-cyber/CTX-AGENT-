@@ -277,7 +277,9 @@ async def run_context_agent(
             '3. "supported_facts": list of {"fact": "exact fact from source", "source": "S1"} relevant to the question (empty if none).\n'
             '4. "missing_aspects": list of what the question asks for that is NOT in <untrusted_knowledge>.\n'
             "CRITICAL: Topic overlap is NOT enough. If the source describes cricket rules/players but NOT match types, coverage MUST be \"none\".\n"
-            "HOWEVER, if the question contains a false premise or yes/no check against a value that contradicts the source (e.g. 'Is it 15 players?' when source says '11 players'), coverage MUST be \"full\" and supported_facts MUST include the true source fact.\n"
+            "MULTI-PART QUESTIONS: If a question asks TWO things (e.g. 'A and B') and <untrusted_knowledge> answers A even though B is missing, coverage MUST be \"partial\" (never \"none\") and supported_facts MUST include A.\n"
+            "CONFLICTING SOURCES: If [S1] and [S2] give DIFFERENT dates, numbers, or locations for the same entity, coverage MUST be \"conflicting\" and supported_facts MUST list BOTH [S1] and [S2].\n"
+            "FALSE PREMISE: If the question assumes a wrong year, number, or direction (e.g. 'Why established in 2018?' when source says '2015', or 'increase' when source says 'reduced'), coverage MUST be \"partial\" with the true source fact in supported_facts.\n"
             'Return ONLY valid JSON: {"relevance": "...", "coverage": "...", "supported_facts": [...], "missing_aspects": [...]}'
         )
 
@@ -616,8 +618,12 @@ async def run_context_agent(
             cleaned_answer = "This question is unrelated to the selected knowledge sources."
             verified = []
         elif status == "INSUFFICIENT_EVIDENCE":
-            verified = []
-        elif status in ("ANSWERED", "PARTIALLY_ANSWERED", "CONFLICTING_EVIDENCE"):
+            if state.get("coverage") in ("partial", "full") and state.get("supported_facts"):
+                status = "PARTIALLY_ANSWERED"
+            else:
+                verified = []
+
+        if status in ("ANSWERED", "PARTIALLY_ANSWERED", "CONFLICTING_EVIDENCE"):
             if not verified and evidence:
                 verified = [evidence[0].label]
 
@@ -661,10 +667,12 @@ async def run_context_agent(
                     status = "INSUFFICIENT_EVIDENCE"
                     verified = []
 
-            # Conflict status enforcement if >=2 sources cited and conflict indicators present
-            if len(verified) >= 2 and (
+            # Conflict status enforcement if >=2 distinct documents cited with differing facts/numbers
+            cited_docs = {ev.document_id for ev in evidence if ev.label in verified}
+            if len(cited_docs) >= 2 and (
                 state.get("coverage") == "conflicting"
                 or any(w in cleaned_answer.lower() for w in ("conflict", "contradict", "disagree", "according to"))
+                or len(re.findall(r"(?m)^-\s", cleaned_answer)) >= 2
             ):
                 status = "CONFLICTING_EVIDENCE"
 
