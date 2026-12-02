@@ -343,6 +343,7 @@ export const WorkspacePage: React.FC = () => {
       }, 80);
     } catch (err) {
       setOrbState("error");
+      if (!promptText) setQuestion(q);
       setErrorBanner(err instanceof ApiError ? err.message : "Unable to process request.");
     } finally {
       setPendingQuestion(null);

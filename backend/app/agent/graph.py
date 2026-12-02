@@ -213,7 +213,7 @@ def _match_conversational_reply(question: str) -> str | None:
 
 
 async def run_context_agent(
-    db: Session,
+    db: Session | None,
     actor: Actor,
     question: str,
     workspace_id,
@@ -270,18 +270,26 @@ async def run_context_agent(
             if last_user and last_user != q:
                 retrieval_query = f"{last_user} {q}"
 
-        if intent in ("summarize", "compare", "insights", "questions") and state.get("retry_count", 0) == 0:
-            ctx = _build_coverage_context(db, actor, state["workspace_id"], state.get("document_ids"))
-        else:
+        from app.db.session import SessionLocal
+
+        def _load_context(session: Session) -> PreparedContext:
+            if intent in ("summarize", "compare", "insights", "questions") and state.get("retry_count", 0) == 0:
+                return _build_coverage_context(session, actor, state["workspace_id"], state.get("document_ids"))
             top_k = 6 if state.get("retry_count", 0) == 0 else 10
-            ctx = prepare_context(
-                db=db,
+            return prepare_context(
+                db=session,
                 actor=actor,
                 query=retrieval_query,
                 workspace_id=state["workspace_id"],
                 document_ids=state.get("document_ids"),
                 top_k=top_k,
             )
+
+        if db is not None:
+            ctx = _load_context(db)
+        else:
+            with SessionLocal() as read_db:
+                ctx = _load_context(read_db)
 
         return {
             "routing_mode": ctx.mode,

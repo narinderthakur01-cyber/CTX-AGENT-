@@ -72,8 +72,14 @@ class LocalSentenceTransformerProvider:
                 )
             elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
             return result, elapsed_ms
+        except ServiceUnavailableError:
+            raise
         except Exception as exc:
-            raise ServiceUnavailableError(f"Embedding generation failed: {exc}") from exc
+            raise ServiceUnavailableError(
+                f"Embedding generation failed ({type(exc).__name__}).",
+                code="EMBEDDING_UNAVAILABLE",
+                stage="embedding",
+            ) from exc
 
     def embed_query(self, text: str) -> tuple[list[float], float]:
         start = time.perf_counter()
@@ -93,8 +99,14 @@ class LocalSentenceTransformerProvider:
                 )
             elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
             return result, elapsed_ms
+        except ServiceUnavailableError:
+            raise
         except Exception as exc:
-            raise ServiceUnavailableError(f"Query embedding failed: {exc}") from exc
+            raise ServiceUnavailableError(
+                f"Query embedding failed ({type(exc).__name__}).",
+                code="EMBEDDING_UNAVAILABLE",
+                stage="embedding",
+            ) from exc
 
 
 class HostedEmbeddingProvider:

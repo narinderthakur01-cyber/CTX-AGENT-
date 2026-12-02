@@ -77,8 +77,18 @@ class OllamaLLMProvider:
                     resp = await client.post(f"{self.base_url}/api/chat", json=payload)
                     resp.raise_for_status()
                     data = resp.json()
+            except httpx.TimeoutException as exc:
+                raise ServiceUnavailableError(
+                    "AI model inference timed out. Please try again.",
+                    code="AI_SERVICE_TIMEOUT",
+                    stage="llm_inference",
+                ) from exc
             except httpx.HTTPError as exc:
-                raise ServiceUnavailableError(f"Ollama inference unavailable: {exc}") from exc
+                raise ServiceUnavailableError(
+                    f"AI model service unavailable ({type(exc).__name__}).",
+                    code="AI_SERVICE_UNAVAILABLE",
+                    stage="llm_inference",
+                ) from exc
 
         latency_ms = (time.perf_counter() - start) * 1000.0
         msg = data.get("message") or {}
